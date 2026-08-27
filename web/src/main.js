@@ -25,7 +25,6 @@ const CONTRACT_ID = "CDHJLRJHOZ7MNS4OEOOVFKYXRYKFV43AYNSD2V32B2KVPEGYYSJW7RP6";
 const OWNER = "GAJG2CTQGG5WAOQNEEYJNRMXFZ3BHLAGACFCTOGXQQ44UZDUCBX4WJHV";
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const EXPLORER = "https://stellar.expert/explorer/testnet";
-const STROOPS = 10_000_000n;
 const POLL_MS = 6000;
 
 const server = new rpc.Server(RPC_URL);
@@ -46,6 +45,8 @@ StellarWalletsKit.init({
 
 let address = null;
 let walletName = null;
+let firstRender = true;
+const displayed = { total: 0, count: 0 };
 
 // ---------- read helpers ----------
 async function readCall(method) {
@@ -99,7 +100,6 @@ async function pollEvents() {
           amount,
           message,
           count,
-          ledger: ev.ledger,
           txHash: ev.txHash,
         });
         fresh++;
@@ -107,7 +107,10 @@ async function pollEvents() {
         console.warn("skip event", e);
       }
     }
-    if (fresh > 0) renderFeed(true);
+    if (fresh > 0) {
+      renderFeed(true);
+      shakeJar();
+    }
     document.querySelector("#sync-dot")?.classList.add("live");
   } catch (e) {
     console.warn("event poll failed", e);
@@ -118,8 +121,9 @@ async function pollEvents() {
 // ---------- UI ----------
 const app = document.querySelector("#app");
 
+const fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 function fmtXlm(stroops) {
-  return `${Number(stroops) / 1e7} XLM`;
+  return fmt.format(Number(stroops) / 1e7);
 }
 function short(a) {
   return `${a.slice(0, 4)}…${a.slice(-4)}`;
@@ -127,58 +131,98 @@ function short(a) {
 
 function render() {
   app.innerHTML = `
-    <main>
-      <header>
-        <h1>🟡 Stellar Tip Jar</h1>
-        <p>Yellow Belt — Soroban smart contract + multi-wallet + real-time on-chain events.
-        <span class="pill">testnet</span></p>
+    <div class="wrap ${firstRender ? "reveal" : ""}">
+      <header class="masthead">
+        <p class="kicker">Stellar Dojo · Journey to Mastery · <b>Level 2 — Yellow Belt</b></p>
+        <h1>Tip<br />Jar <span class="jar" id="jar">🫙</span></h1>
+        <div class="beltline" role="presentation"></div>
+        <p class="lede">Every tip travels through a <a href="${EXPLORER}/contract/${CONTRACT_ID}" target="_blank" rel="noreferrer">Soroban smart contract</a> on Stellar testnet — recorded on-chain, streamed back live from contract events.</p>
       </header>
 
-      <section class="card" id="stats">
-        <div class="stat"><span id="stat-total">…</span><label>total tipped</label></div>
-        <div class="stat"><span id="stat-count">…</span><label>tips</label></div>
+      <section class="stats" aria-label="On-chain totals">
+        <div class="stat"><output id="stat-total">0</output><label>XLM tipped</label></div>
+        <div class="stat"><output id="stat-count">0</output><label>tips on-chain</label></div>
         <div class="stat">
-          <span><a href="${EXPLORER}/contract/${CONTRACT_ID}" target="_blank" rel="noreferrer">${short(CONTRACT_ID)}</a></span>
-          <label>contract</label>
+          <output><a href="${EXPLORER}/contract/${CONTRACT_ID}" target="_blank" rel="noreferrer">${short(CONTRACT_ID)}</a></output>
+          <label>the contract</label>
         </div>
       </section>
 
-      <section class="card">
-        <h2>Wallet</h2>
-        ${
-          address
-            ? `<p class="addr" title="${address}">${short(address)} <span class="muted">via ${walletName}</span></p>
-               <p>Balance: <strong id="wallet-balance">loading…</strong></p>
-               <button id="disconnect" class="ghost">Disconnect</button>`
-            : `<p>Connect any Stellar wallet — Freighter, xBull, Albedo, Lobstr, Hana, and more.</p>
-               <button id="connect">Connect wallet</button>`
-        }
-      </section>
+      <div class="stage">
+        <div>
+          <section class="panel">
+            <h2>Wallet</h2>
+            ${
+              address
+                ? `<p class="addr" title="${address}">${short(address)} <span class="muted small">· ${walletName}</span></p>
+                   <p class="small">Balance <strong id="wallet-balance">…</strong></p>
+                   <button id="disconnect" class="ghost">Disconnect</button>`
+                : `<p class="muted">Freighter, xBull, Albedo, Lobstr, Hana, Rabet — pick any.</p>
+                   <button id="connect">Connect wallet</button>`
+            }
+          </section>
 
-      <section class="card">
-        <h2>Send a tip</h2>
-        <form id="tip-form">
-          <label>Amount (XLM)
-            <input id="tip-amount" required type="number" min="0.0000001" step="any" value="5" />
-          </label>
-          <label>Message
-            <input id="tip-message" maxlength="120" placeholder="keep building ✨" />
-          </label>
-          <button ${address ? "" : "disabled"}>Tip via smart contract</button>
-        </form>
-        <p id="tip-status"></p>
-      </section>
+          <section class="panel">
+            <h2>Send a tip</h2>
+            <form id="tip-form">
+              <label><span>Amount · XLM</span>
+                <input id="tip-amount" required type="number" min="0.0000001" step="any" value="5" />
+              </label>
+              <label><span>Message</span>
+                <input id="tip-message" maxlength="120" placeholder="keep building ✨" />
+              </label>
+              <button ${address ? "" : "disabled"}>Tip through the contract</button>
+            </form>
+            <p class="status" id="tip-status" role="status"></p>
+          </section>
+        </div>
 
-      <section class="card">
-        <h2>Live tips <span id="sync-dot" title="polling on-chain events"></span></h2>
-        <ul id="feed"><li class="muted">Listening for on-chain events…</li></ul>
-      </section>
-    </main>
+        <section class="panel">
+          <div class="feedhead">
+            <h2>Live tips</h2>
+            <span id="sync-dot" title="polling on-chain events"></span>
+          </div>
+          <ul id="feed"><li class="muted">Listening for on-chain events…</li></ul>
+        </section>
+      </div>
+
+      <footer class="belts">
+        <i style="--b:#f2f0e9" class="on"></i>
+        <i style="--b:#ffd42d" class="on"></i>
+        <i style="--b:#ff9d2d"></i>
+        <i style="--b:#57d364"></i>
+        <i style="--b:#4aa3ff"></i>
+        <i style="--b:#666"></i>
+        <span>yellow belt · built by <a href="https://github.com/AdityaWisnuu/stellar-yellow-belt" style="color:var(--paper)">AdityaWisnuu</a></span>
+      </footer>
+    </div>
   `;
+  firstRender = false;
   wire();
   refreshStats();
   refreshBalance();
   renderFeed();
+}
+
+function shakeJar() {
+  const jar = document.querySelector("#jar");
+  if (!jar) return;
+  jar.classList.remove("shake");
+  void jar.offsetWidth;
+  jar.classList.add("shake");
+}
+
+function countUp(el, from, to, format) {
+  const t0 = performance.now();
+  const dur = 700;
+  const tick = (t) => {
+    const p = Math.min((t - t0) / dur, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = format(from + (to - from) * eased);
+    if (p < 1) requestAnimationFrame(tick);
+    else el.classList.add("lit");
+  };
+  requestAnimationFrame(tick);
 }
 
 function renderFeed(flash = false) {
@@ -192,10 +236,10 @@ function renderFeed(flash = false) {
     .map(
       (t, i) => `
       <li class="${flash && i === 0 ? "flash" : ""}">
-        <strong>${fmtXlm(t.amount)}</strong> from
-        <a href="${EXPLORER}/account/${t.from}" target="_blank" rel="noreferrer">${short(t.from)}</a>
-        ${t.message ? `— “${t.message}”` : ""}
-        <a class="muted" href="${EXPLORER}/tx/${t.txHash}" target="_blank" rel="noreferrer">tx ↗</a>
+        <span class="amt">${fmtXlm(t.amount)} XLM</span> from
+        <a href="${EXPLORER}/account/${t.from}" target="_blank" rel="noreferrer">${short(t.from)}</a><br />
+        ${t.message ? `<q>${t.message}</q> · ` : ""}
+        <a class="small" href="${EXPLORER}/tx/${t.txHash}" target="_blank" rel="noreferrer">tx ↗</a>
       </li>`
     )
     .join("");
@@ -204,10 +248,17 @@ function renderFeed(flash = false) {
 async function refreshStats() {
   try {
     const [total, count] = await Promise.all([readCall("total"), readCall("count")]);
+    const totalXlm = Number(total) / 1e7;
     const elT = document.querySelector("#stat-total");
     const elC = document.querySelector("#stat-count");
-    if (elT) elT.textContent = fmtXlm(total);
-    if (elC) elC.textContent = count;
+    if (elT && totalXlm !== displayed.total) {
+      countUp(elT, displayed.total, totalXlm, (v) => fmt.format(v));
+      displayed.total = totalXlm;
+    }
+    if (elC && Number(count) !== displayed.count) {
+      countUp(elC, displayed.count, Number(count), (v) => Math.round(v));
+      displayed.count = Number(count);
+    }
   } catch (e) {
     console.warn("stats failed", e);
   }
@@ -217,13 +268,13 @@ async function refreshBalance() {
   if (!address) return;
   const bal = await xlmBalance(address);
   const el = document.querySelector("#wallet-balance");
-  if (el) el.textContent = bal === null ? "not funded" : `${bal} XLM`;
+  if (el) el.textContent = bal === null ? "not funded" : `${fmt.format(Number(bal))} XLM`;
 }
 
 function setStatus(msg, isError = false) {
   const el = document.querySelector("#tip-status");
   el.innerHTML = msg;
-  el.className = isError ? "error" : "ok";
+  el.className = `status ${isError ? "error" : "ok"}`;
 }
 
 function wire() {
