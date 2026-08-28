@@ -16,7 +16,12 @@ pub enum DataKey {
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum Error {
     InvalidAmount = 1,
+    MessageTooLong = 2,
+    SelfTip = 3,
 }
+
+/// Batas panjang pesan tip (bytes) agar biaya storage/event tetap wajar.
+const MAX_MESSAGE_LEN: u32 = 200;
 
 #[contract]
 pub struct TipJar;
@@ -40,9 +45,15 @@ impl TipJar {
         if amount <= 0 {
             return Err(Error::InvalidAmount);
         }
+        if message.len() > MAX_MESSAGE_LEN {
+            return Err(Error::MessageTooLong);
+        }
 
         let storage = env.storage().instance();
         let owner: Address = storage.get(&DataKey::Owner).unwrap();
+        if from == owner {
+            return Err(Error::SelfTip);
+        }
         let token_id: Address = storage.get(&DataKey::Token).unwrap();
         token::Client::new(&env, &token_id).transfer(&from, &owner, &amount);
 
