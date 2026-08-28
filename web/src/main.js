@@ -21,7 +21,7 @@ import { HanaModule } from "@creit.tech/stellar-wallets-kit/modules/hana";
 import { RabetModule } from "@creit.tech/stellar-wallets-kit/modules/rabet";
 
 // Kontrak tipjar yang sudah dideploy ke testnet (lihat README)
-const CONTRACT_ID = "CDHJLRJHOZ7MNS4OEOOVFKYXRYKFV43AYNSD2V32B2KVPEGYYSJW7RP6";
+const CONTRACT_ID = "CCLMVETAYYGDXHLXWRS2GVXAMMOUCLQJUUKWVRQXOSYMXCM64OVQCULM";
 const OWNER = "GAJG2CTQGG5WAOQNEEYJNRMXFZ3BHLAGACFCTOGXQQ44UZDUCBX4WJHV";
 const RPC_URL = "https://soroban-testnet.stellar.org";
 const EXPLORER = "https://stellar.expert/explorer/testnet";

@@ -19,8 +19,8 @@ A tip jar dApp: anyone can tip XLM through a **Soroban smart contract**, which r
 
 ## Deployed on testnet
 
-- **Contract:** [`CDHJLRJHOZ7MNS4OEOOVFKYXRYKFV43AYNSD2V32B2KVPEGYYSJW7RP6`](https://stellar.expert/explorer/testnet/contract/CDHJLRJHOZ7MNS4OEOOVFKYXRYKFV43AYNSD2V32B2KVPEGYYSJW7RP6)
-- **First on-chain tip (via CLI):** [`864f39bf…`](https://stellar.expert/explorer/testnet/tx/864f39bf223783d410d4bbfe528add7356996ed278c15d5c9a66c14b252d203b) — 10 XLM, emitted event `("tip", <tipper>) = (100000000, "first tip via CLI", 1)`
+- **Contract:** [`CCLMVETAYYGDXHLXWRS2GVXAMMOUCLQJUUKWVRQXOSYMXCM64OVQCULM`](https://stellar.expert/explorer/testnet/contract/CCLMVETAYYGDXHLXWRS2GVXAMMOUCLQJUUKWVRQXOSYMXCM64OVQCULM)
+- **First on-chain tip (via CLI):** [`30f1778f…`](https://stellar.expert/explorer/testnet/tx/30f1778f8160c95975266054457def14c87ee1cdf95f41e5eacbbd15f99e39db) — 10 XLM, emitted event `("tip", <tipper>) = (100000000, "first tip via CLI", 1)`
 
 ## Run it
 
