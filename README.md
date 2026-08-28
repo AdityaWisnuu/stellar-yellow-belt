@@ -2,6 +2,8 @@
 
 Yellow Belt submission for **Stellar Journey to Mastery: Monthly Builder Challenges** (Rise In × Stellar).
 
+**🌐 Live demo: https://stellar-yellow-belt.netlify.app** (Stellar testnet)
+
 > Level 2 requirement: *Work with multi-wallet integrations, smart contracts, transaction handling, and real-time event synchronization.*
 
 A tip jar dApp: anyone can tip XLM through a **Soroban smart contract**, which records totals on-chain and emits a `tip` event for every tip. The frontend connects to **any Stellar wallet** (Freighter, xBull, Albedo, Lobstr, Hana, …) and shows a **live feed of tips synced from on-chain contract events**.
