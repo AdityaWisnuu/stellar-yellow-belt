@@ -277,6 +277,21 @@ function setStatus(msg, isError = false) {
   el.className = `status ${isError ? "error" : "ok"}`;
 }
 
+// Terjemahkan kode error kontrak jadi pesan yang bisa dimengerti manusia.
+const CONTRACT_ERRORS = {
+  1: "Amount must be greater than zero.",
+  2: "Message is too long — keep it under 200 characters.",
+  3: "The jar owner can't tip their own jar.",
+};
+
+function friendlyError(err) {
+  const m = String(err?.message ?? err).match(/Error\(Contract, #(\d+)\)/);
+  if (m && CONTRACT_ERRORS[m[1]]) return CONTRACT_ERRORS[m[1]];
+  if (/insufficient|underfunded|balance/i.test(String(err?.message)))
+    return "Not enough XLM in the wallet for this tip.";
+  return err.message;
+}
+
 function wire() {
   document.querySelector("#connect")?.addEventListener("click", async () => {
     try {
@@ -352,7 +367,7 @@ function wire() {
       refreshBalance();
       pollEvents();
     } catch (err) {
-      setStatus(`Failed: ${err.message}`, true);
+      setStatus(`Failed: ${friendlyError(err)}`, true);
     } finally {
       btn.disabled = false;
     }
