@@ -169,7 +169,7 @@ function render() {
                 <input id="tip-amount" required type="number" min="0.0000001" step="any" value="5" />
               </label>
               <label><span>Message</span>
-                <input id="tip-message" maxlength="120" placeholder="keep building ✨" />
+                <input id="tip-message" maxlength="200" placeholder="keep building ✨" title="Up to 200 characters — enforced on-chain too" />
               </label>
               <button ${address ? "" : "disabled"}>Tip through the contract</button>
             </form>
