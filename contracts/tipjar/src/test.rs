@@ -45,3 +45,25 @@ fn rejects_non_positive_amount() {
     let res = jar.try_tip(&tipper, &0, &String::from_str(&env, "gratis"));
     assert_eq!(res, Err(Ok(Error::InvalidAmount)));
 }
+
+#[test]
+fn rejects_overlong_message() {
+    let env = Env::default();
+    let (jar, _, tipper, _) = setup(&env);
+
+    // 208 karakter — melebihi batas 200
+    let long = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+    let res = jar.try_tip(&tipper, &10_0000000, &String::from_str(&env, long));
+    assert_eq!(res, Err(Ok(Error::MessageTooLong)));
+}
+
+#[test]
+fn rejects_owner_tipping_their_own_jar() {
+    let env = Env::default();
+    let (jar, owner, _, token) = setup(&env);
+    // beri owner saldo supaya kegagalan datang dari validasi, bukan saldo
+    StellarAssetClient::new(&env, &token.address).mint(&owner, &100_0000000);
+
+    let res = jar.try_tip(&owner, &10_0000000, &String::from_str(&env, "self"));
+    assert_eq!(res, Err(Ok(Error::SelfTip)));
+}
